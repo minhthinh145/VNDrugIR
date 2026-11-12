@@ -13,19 +13,18 @@ VNDrugIR is a Vietnamese drug-question retrieval and retrieval-augmented generat
 
 ## Retrieval results
 
-These are article-mean retrieval results on the article-disjoint test split.
+Article-mean retrieval results on the article-disjoint test split (6,885 questions from 311 articles). Numbers are copied from the frozen evaluation outputs of the thesis, which are not included here because they contain licensed corpus text.
 
-| System or measure | nDCG@10 | MRR@10 | Source |
-|---|---:|---:|---|
-| BM25 | 0.7555 | 0.7525 | `data/processed/vimedaqa-drug-2026-10-11/dahr/test-stats.json`: `overall_article_mean.bm25_ndcg@10`, `overall_article_mean.bm25_mrr@10` |
-| BGE-M3 dense | 0.8076 | 0.8098 | `data/processed/vimedaqa-drug-2026-10-11/dahr/test-stats.json`: `overall_article_mean.dense_ndcg@10`, `overall_article_mean.dense_mrr@10` |
-| RRF (hybrid) | 0.8239 | 0.8277 | `data/processed/vimedaqa-drug-2026-10-11/dahr/test-stats.json`: `overall_article_mean.hybrid_ndcg@10`, `overall_article_mean.hybrid_mrr@10` |
-| DAHR | 0.8292 | 0.8306 | `data/processed/vimedaqa-drug-2026-10-11/dahr/test-stats.json`: `overall_article_mean.dahr_ndcg@10`, `overall_article_mean.dahr_mrr@10` |
-| DAHR improvement over RRF | +0.0054 (95% CI: 0.0042–0.0067) | — | `data/processed/vimedaqa-drug-2026-10-11/dahr/test-stats.json`: `HD1.mean_diff`, `HD1.ci95` |
-| DAHR gain on the lexical-sensitive subset | +0.0101 | — | `data/processed/vimedaqa-drug-2026-10-11/dahr/test-stats.json`: `HD2.mean_diff` |
-| Median DAHR reranking overhead | +20.78 ms | — | `data/processed/vimedaqa-drug-2026-10-11/dahr/test-grid.json`: `rerank_ms_p50` |
+| System | nDCG@10 | MRR@10 |
+|---|---:|---:|
+| BM25 | 0.7555 | 0.7525 |
+| BGE-M3 dense | 0.8076 | 0.8098 |
+| RRF (BM25 + dense) | 0.8239 | 0.8277 |
+| **DAHR (drug-aware reranker)** | **0.8292** | **0.8306** |
 
-The test set contains 6,885 questions from 311 articles (`data/processed/vimedaqa-drug-2026-10-11/dahr/test-stats.json`: `HD1.n_questions`, `HD1.n_articles`). The article-level split rule is recorded in `data/processed/vimedaqa-drug-2026-10-11/corpus-manifest.json`: `split_rule`.
+- DAHR over RRF: +0.0054 nDCG@10 (95% CI 0.0042–0.0067).
+- Lexical-sensitive subset (drug name / strength queries): +0.0101 nDCG@10.
+- Median reranking overhead: +20.78 ms on CPU.
 
 ## Install and test
 
