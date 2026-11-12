@@ -1,0 +1,39 @@
+[project]
+name = "vndrugir"
+version = "0.1.0"
+description = "Hệ thống tra cứu thông tin thuốc tiếng Việt: hybrid retrieval + RAG"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy==2.2.6",
+]
+
+[project.optional-dependencies]
+dense = [
+    "sentence-transformers==3.4.1",
+    "torch==2.6.0",
+]
+vimedaqa = [
+    "faiss-cpu==1.11.0.post1",
+    "pyarrow==22.0.0",
+]
+scoring = [
+    "openpyxl==3.1.5",
+]
+figures = [
+    "matplotlib==3.10.9",
+]
+demo = [
+    "streamlit==1.65.0",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]
+markers = ["slow: exercises the full ViMedAQA retrieval index"]
