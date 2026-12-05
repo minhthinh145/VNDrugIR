@@ -4,14 +4,34 @@ from vndrugir.vimedaqa.data import (
     Occurrence,
     assign_split,
     canonical_article,
+    chunk_to_dict,
     chunk_words,
     build_gold_labels,
     document_deduplicated_ranking,
     find_occurrences,
+    load_chunks,
+    load_qrels,
+    load_questions_jsonl,
     passage_grades,
     questions_with_cross_doc_flags,
     section_title_at,
+    write_jsonl,
 )
+
+
+def test_public_artifact_loaders(tmp_path):
+    chunk = Chunk("chunk-1", "doc-1", "Title", "", "Text", "https://example.test", 0, 4)
+    chunks = tmp_path / "chunks.jsonl"
+    write_jsonl(chunks, [chunk_to_dict(chunk)])
+    assert load_chunks(chunks) == [chunk]
+
+    questions = tmp_path / "questions.jsonl"
+    write_jsonl(questions, [{"question_id": "q1", "question": "Example?"}])
+    assert load_questions_jsonl(questions) == [{"question_id": "q1", "question": "Example?"}]
+
+    qrels = tmp_path / "qrels.tsv"
+    qrels.write_text("query_id\tdoc_id\tgrade\nq1\tchunk-1\t2\n", encoding="utf-8")
+    assert load_qrels(qrels) == {"q1": {"chunk-1": 2}}
 
 
 def test_canonical_text_and_nested_section_offsets():

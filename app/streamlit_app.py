@@ -82,7 +82,11 @@ with st.sidebar:
 query = st.text_input("Nhập câu hỏi hoặc từ khóa", placeholder="Ví dụ: Thuốc Acarbose có tác dụng phụ gì?")
 
 if mode == "Tìm kiếm" and query:
-    retriever = load_retriever()
+    try:
+        retriever = load_retriever()
+    except FileNotFoundError as exc:
+        st.error(str(exc))
+        st.stop()
     start = time.perf_counter()
     hits = retriever.search(query, system, top_k=top_k)
     elapsed = (time.perf_counter() - start) * 1000
@@ -125,7 +129,11 @@ elif mode == "Hỏi đáp (RAG)" and query:
             render_chunk(rank, chunk, highlight=query)
 
 elif mode == "So sánh phương pháp" and query:
-    retriever = load_retriever()
+    try:
+        retriever = load_retriever()
+    except FileNotFoundError as exc:
+        st.error(str(exc))
+        st.stop()
     cols = st.columns(len(SYSTEM_LABELS))
     for col, system in zip(cols, SYSTEM_LABELS):
         with col:

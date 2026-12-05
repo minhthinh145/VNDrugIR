@@ -1,29 +1,31 @@
 # VNDrugIR
 
-VNDrugIR is a Vietnamese drug-question retrieval and retrieval-augmented generation (RAG) project. It compares BM25, BGE-M3 dense retrieval, reciprocal rank fusion (RRF), and a drug-aware DAHR reranker. Its Streamlit demo uses Qwen2.5-7B to answer from retrieved evidence, cite the supporting passages, and abstain when the evidence is insufficient.
+VNDrugIR is a Vietnamese drug-question retrieval and retrieval-augmented generation (RAG) research project. It compares BM25, BGE-M3 dense retrieval, reciprocal rank fusion (RRF), and a drug-name-aware DAHR reranker. This repository includes the Streamlit demo source, but not the artifacts needed to run it.
 
 ## Architecture
 
 - Normalize Vietnamese queries and source text for retrieval.
 - Retrieve candidate passages with BM25 and BGE-M3 dense search.
 - Combine ranked candidates with reciprocal rank fusion (RRF).
-- Apply DAHR to rerank with detected drug-name, strength, and unit signals.
-- Build evidence-grounded answers with Qwen2.5-7B; show citations and abstain when retrieval or answer checks do not support a response.
+- Apply DAHR to rerank candidates using drug-name matches in the reported evaluation; strength and unit weights are zero.
+- Use retrieved passages as input to a language model; the demo can display passage references and withhold an answer based on retrieval or model checks.
 - Evaluate retrieval with passage-level ranking metrics, including nDCG@10 and MRR@10.
 
 ## Retrieval results
 
-Article-mean retrieval results on the article-disjoint test split (6,885 questions from 311 articles). Numbers are copied from the frozen evaluation outputs of the thesis, which are not included here because they contain licensed corpus text.
+Article-mean retrieval results on the article-disjoint test split (6,885 scored questions from 311 articles). This repository does not ship the frozen evaluation bundle or the benchmark inputs.
 
 | System | nDCG@10 | MRR@10 |
 |---|---:|---:|
 | BM25 | 0.7555 | 0.7525 |
 | BGE-M3 dense | 0.8076 | 0.8098 |
 | RRF (BM25 + dense) | 0.8239 | 0.8277 |
-| **DAHR (drug-aware reranker)** | **0.8292** | **0.8306** |
+| DAHR (full title lexicon) | 0.8292 | 0.8306 |
 
-- DAHR over RRF: +0.0054 nDCG@10 (95% CI 0.0042–0.0067).
-- Lexical-sensitive subset (drug name / strength queries): +0.0101 nDCG@10.
+The DAHR nDCG@10 of **0.8292** vs RRF's **0.8239** used the full-corpus title lexicon (`L_full`, 1,149 article titles, including test-article titles; weights 0.03 for drug names and zero for strength and unit). The post-hoc controls scored **0.8235** with `L_nontest` (excluding test-article titles) and **0.8239** with `L_dev` (development titles only). These controls do not isolate the gain to DAHR.
+
+- Full-lexicon DAHR over RRF: +0.0054 nDCG@10 (95% CI 0.0042–0.0067).
+- `lexical_sensitive` subset (questions with strength or unit anchors, n = 501): +0.0101 nDCG@10 for full-lexicon DAHR over RRF.
 - Median reranking overhead: +20.78 ms on CPU.
 
 ## Install and test
@@ -39,29 +41,20 @@ python -m pip install -e '.[vimedaqa]'
 pytest -q -m "not slow"
 ```
 
-The `vimedaqa` extra provides the optional FAISS-based retrieval dependency used by one unit test. Dense-model and demo dependencies are optional; see the project extras in `pyproject.toml`.
+The `vimedaqa` extra installs FAISS and PyArrow. Dense-model and demo dependencies are optional; see the project extras in `pyproject.toml`.
 
-## Run the Streamlit demo
+## Demo and experiment artifacts
 
-The demo requires locally available, authorized input files under `data/processed/vimedaqa-drug-2026-10-11/`, including the chunked corpus, DAHR freeze configuration, retrieval index/embeddings, and RAG gate configuration. The generated answer model is Qwen2.5-7B-Instruct in split GGUF format; both model shards must be available locally. None of these data or model artifacts is included here.
+The Streamlit demo in `app/streamlit_app.py` **cannot run end to end from this public checkout alone**. It requires the prepared chunk file, matching embedding cache and DAHR freeze configuration, the calibrated RAG gate, and both shards of the pinned Qwen GGUF model. The public repo includes neither these artifacts nor the preparation, indexing, and calibration workflow that produced them. Downloading the model or the upstream dataset alone does not supply the missing artifacts.
 
-Install the optional retrieval and UI dependencies, and the llama.cpp Python binding suitable for your machine:
-
-```bash
-python -m pip install -e '.[dense,demo,vimedaqa]'
-python -m pip install llama-cpp-python
-```
-
-Set `VNDRUGIR_EMBEDDINGS_NPZ` to the local BGE-M3 embedding cache if it is outside the default data path. Set `VNDRUGIR_QWEN_GGUF` to the first Qwen GGUF shard if it is outside the Hugging Face cache; keep the second shard beside it. Then start the app:
-
-```bash
-streamlit run app/streamlit_app.py
-```
+The exploratory fusion and diacritic restoration scripts also require prepared inputs; installing the package does not reproduce those experiments. The DAHR test descriptives runner is not included because it depends on an unreleased evaluator and saved benchmark runs.
 
 ## Data and license
 
 ViMedAQA, CC BY-NC 4.0 — not redistributed here; obtain it from the [original source](https://huggingface.co/datasets/tmnam20/ViMedAQA). See the [source paper](https://doi.org/10.18653/v1/2024.acl-srw.31). YouMed source terms are separate and require keeping that dataset private. Do not publish YouMed article text, corpus files, or derived dataset artifacts.
 
-No `LICENSE` file is included because the project owner has not chosen a code license. No code license should be assumed.
+The [MIT license](LICENSE) applies to the repository's code only; third-party data and leaflet text remain under their original terms and are not relicensed.
+
+To cite this software, use [`CITATION.cff`](CITATION.cff).
 
 Contact: minhthinh.221005@gmail.com

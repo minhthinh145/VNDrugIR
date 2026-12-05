@@ -29,6 +29,16 @@ QWEN_SHARDS = (
 QWEN_ENV_VAR = "VNDRUGIR_QWEN_GGUF"
 
 
+def _require_demo_artifacts(*paths: Path) -> None:
+    missing = [str(path) for path in paths if not path.is_file()]
+    if missing:
+        raise FileNotFoundError(
+            "Prepared demo artifacts are missing: " + ", ".join(missing)
+            + ". This public repository does not include the prepared artifacts "
+            "or the workflow that builds them. See the README."
+        )
+
+
 def default_qwen_path() -> Path:
     """Path to Qwen shard 1: ``VNDRUGIR_QWEN_GGUF`` override or the HF cache."""
     override = os.environ.get(QWEN_ENV_VAR)
@@ -70,6 +80,7 @@ def load_dahr_config(
     Unlike run_dahr.check_freeze, the read-only demo permits source edits;
     it binds the lexicon sha/size and λ to the tracked freeze file instead.
     """
+    _require_demo_artifacts(chunks_path, freeze_path)
     with chunks_path.open(encoding="utf-8") as handle:
         titles = sorted({json.loads(line)["title"] for line in handle if line.strip()})
     lexicon = build_drug_lexicon(titles)
@@ -87,34 +98,34 @@ def load_dahr_config(
 
 
 def load_retriever() -> LiveRetriever:
+    chunks_path = DATA_DIR / "chunks-200-40.jsonl"
+    freeze_path = DATA_DIR / "dahr/freeze.json"
     embeddings_path = Path(os.environ.get(
         "VNDRUGIR_EMBEDDINGS_NPZ", DATA_DIR / "embeddings/bge-m3-200-40.npz",
     ))
-    if not embeddings_path.is_file():
-        raise FileNotFoundError(
-            f"Embedding cache not found: {embeddings_path}. Set VNDRUGIR_EMBEDDINGS_NPZ "
-            "to the cache path (expected sha256 e62d1909…27d9)."
-        )
+    _require_demo_artifacts(chunks_path, freeze_path, embeddings_path)
     return LiveRetriever.from_files(
-        DATA_DIR / "chunks-200-40.jsonl",
+        chunks_path,
         embeddings_path,
         load_bge_encoder(),
-        dahr_config=load_dahr_config(),
+        dahr_config=load_dahr_config(chunks_path, freeze_path),
     )
 
 
 def load_pipeline(retriever: LiveRetriever) -> RAGPipeline:
+    gate_path = RAG_DIR / "gate.json"
+    _require_demo_artifacts(gate_path)
     model_path, shard2 = qwen_model_files()
     missing = [p for p in (model_path, shard2) if not p.is_file()]
     if missing:
         raise FileNotFoundError(
             "Qwen GGUF shard(s) not found: "
             + ", ".join(str(p) for p in missing)
-            + f". Set {QWEN_ENV_VAR} to shard 1 of the split GGUF, or download "
-            "the pinned revision with "
-            "`bash .agents/skills/kltn-handoff/setup.sh --with-llm`."
+            + f". Download both shards with `hf download {QWEN_REPO} "
+            + f"{' '.join(QWEN_SHARDS)} --revision {QWEN_REVISION}` "
+            + f"(provided by huggingface_hub), or set {QWEN_ENV_VAR} to shard 1 "
+            "with shard 2 in the same directory."
         )
-    gate_path = RAG_DIR / "gate.json"
     gate_data = json.loads(gate_path.read_text(encoding="utf-8"))
     thresholds = {
         system: float(gate_data["systems"][system]["tau"])

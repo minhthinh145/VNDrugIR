@@ -7,9 +7,10 @@ import json
 import re
 import unicodedata
 from collections import Counter, defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Any
 
 import pyarrow.parquet as parquet
 
@@ -528,6 +529,41 @@ def chunk_word_stats(chunks: Sequence[Chunk]) -> dict[str, float | int]:
         "min": min(lengths),
         "max": max(lengths),
     }
+
+
+def read_jsonl(path: Path) -> Iterator[dict[str, Any]]:
+    with path.open(encoding="utf-8") as handle:
+        for line in handle:
+            if line.strip():
+                yield json.loads(line)
+
+
+def load_questions_jsonl(path: Path) -> list[dict[str, str]]:
+    return [{key: str(value) for key, value in row.items()} for row in read_jsonl(path)]
+
+
+def load_chunks(path: Path) -> list[Chunk]:
+    return [
+        Chunk(
+            chunk_id=str(row["chunk_id"]),
+            document_id=str(row["document_id"]),
+            title=str(row["title"]),
+            section_title=str(row["section_title"]),
+            content=str(row["content"]),
+            source_url=str(row["source_url"]),
+            start_char=int(row["start_char"]),
+            end_char=int(row["end_char"]),
+        )
+        for row in read_jsonl(path)
+    ]
+
+
+def load_qrels(path: Path) -> dict[str, dict[str, int]]:
+    qrels: dict[str, dict[str, int]] = {}
+    with path.open(encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle, delimiter="\t"):
+            qrels.setdefault(row["query_id"], {})[row["doc_id"]] = int(row["grade"])
+    return qrels
 
 
 def write_jsonl(path: Path, rows: Sequence[Mapping[str, object]]) -> None:
