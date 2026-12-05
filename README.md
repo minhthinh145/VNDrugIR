@@ -51,7 +51,7 @@ The exploratory fusion and diacritic restoration scripts also require prepared i
 
 ## Data and license
 
-ViMedAQA is not redistributed here; see the [original dataset and its terms](https://huggingface.co/datasets/tmnam20/ViMedAQA). Do not publish YouMed article text, corpus files, or derived dataset artifacts.
+ViMedAQA, CC BY-NC 4.0 — not redistributed here; obtain it from the [original source](https://huggingface.co/datasets/tmnam20/ViMedAQA). See the [source paper](https://doi.org/10.18653/v1/2024.acl-srw.31). YouMed source terms are separate and require keeping that dataset private. Do not publish YouMed article text, corpus files, or derived dataset artifacts.
 
 The [MIT license](LICENSE) applies to the repository's code only; third-party data and leaflet text remain under their original terms and are not relicensed.
 
