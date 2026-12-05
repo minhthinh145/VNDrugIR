@@ -9,11 +9,18 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from scripts.run_exploratory_fusion import fold_diacritics
-
 _SYLLABLE_RE = re.compile(r"\w+", re.UNICODE)
 _CANDIDATE_LIMIT = 8
 _BACKOFF = 0.4
+
+
+def fold_diacritics(text: str) -> str:
+    decomposed = unicodedata.normalize("NFD", text).casefold()
+    without_marks = "".join(
+        char for char in decomposed
+        if not unicodedata.category(char).startswith("M")
+    )
+    return without_marks.replace("đ", "d")
 
 
 def is_unaccented(query: str) -> bool:

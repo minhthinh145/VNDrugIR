@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,7 +12,7 @@ from numpy.typing import NDArray
 
 from vndrugir.retrieval.bm25 import BM25
 from vndrugir.retrieval.dahr import DahrConfig, extract_anchors, rerank
-from vndrugir.vimedaqa.data import Chunk
+from vndrugir.vimedaqa.data import Chunk, load_chunks
 from vndrugir.vimedaqa.retrieval import (
     FaissDenseSearch,
     TextEncoder,
@@ -105,7 +104,7 @@ class LiveRetriever:
         model_revision: str = MODEL_REVISION,
         dahr_config: DahrConfig | None = None,
     ) -> LiveRetriever:
-        chunks = _load_chunks(chunks_path)
+        chunks = load_chunks(chunks_path)
         expected_ids = sorted(chunk.chunk_id for chunk in chunks)
         with np.load(embeddings_path, allow_pickle=False) as cache:
             doc_ids = [str(value) for value in cache["doc_ids"]]
@@ -189,25 +188,3 @@ class LiveRetriever:
         )
         gate_score = dense_ranking[0][1] if dense_ranking else 0.0
         return ranking, gate_score
-
-
-def _load_chunks(path: Path) -> list[Chunk]:
-    chunks: list[Chunk] = []
-    with path.open(encoding="utf-8") as handle:
-        for line in handle:
-            if not line.strip():
-                continue
-            row = json.loads(line)
-            chunks.append(
-                Chunk(
-                    chunk_id=str(row["chunk_id"]),
-                    document_id=str(row["document_id"]),
-                    title=str(row["title"]),
-                    section_title=str(row["section_title"]),
-                    content=str(row["content"]),
-                    source_url=str(row["source_url"]),
-                    start_char=int(row["start_char"]),
-                    end_char=int(row["end_char"]),
-                ),
-            )
-    return chunks

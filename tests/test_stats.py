@@ -3,9 +3,16 @@ import pytest
 from vndrugir.eval.stats import (
     aggregate_by_intent,
     bootstrap_ci,
+    holm,
     paired_differences,
     sign_flip_test,
 )
+
+
+def test_holm_adjusts_in_sorted_order_with_monotonicity_and_cap():
+    assert holm({"large": 0.8, "small": 0.03, "middle": 0.04, "other": 0.7}) == pytest.approx(
+        {"small": 0.12, "middle": 0.12, "other": 1.0, "large": 1.0}
+    )
 
 
 def test_aggregate_by_intent_averages_query_variants():

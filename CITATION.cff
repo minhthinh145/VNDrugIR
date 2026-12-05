@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using this metadata."
+title: VNDrugIR
+type: software
+authors:
+  - name: Minh Thinh
+repository-code: "https://github.com/minhthinh145/VNDrugIR"
+license: MIT

@@ -3,6 +3,16 @@
 import numpy as np
 
 
+def holm(pvalues: dict[str, float]) -> dict[str, float]:
+    """Adjust p-values for multiple comparisons with the Holm method."""
+    adjusted = {}
+    running = 0.0
+    for i, (name, pvalue) in enumerate(sorted(pvalues.items(), key=lambda item: item[1])):
+        running = max(running, min(1.0, (len(pvalues) - i) * pvalue))
+        adjusted[name] = running
+    return adjusted
+
+
 def aggregate_by_intent(
     per_query: dict[str, float],
     intent_of: dict[str, str],

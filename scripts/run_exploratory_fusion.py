@@ -11,10 +11,11 @@ import re
 import statistics
 import sys
 import time
-import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from vndrugir.retrieval.diacritics import fold_diacritics
 
 
 if __package__ in {None, ""}:
@@ -68,15 +69,6 @@ def linear_fusion(
         for doc_id in ordered_ids
     ]
     return sorted(fused, key=lambda item: -item[1])[:top_k]
-
-
-def fold_diacritics(text: str) -> str:
-    decomposed = unicodedata.normalize("NFD", text).casefold()
-    without_marks = "".join(
-        char for char in decomposed
-        if not unicodedata.category(char).startswith("M")
-    )
-    return without_marks.replace("đ", "d")
 
 
 DISCLAIMER = "Exploratory, post-hoc; not part of the preregistered protocol"
@@ -148,8 +140,9 @@ def _load_run(
     path: Path,
     split: str,
     expected_system: str,
-    read_jsonl: Any,
 ) -> tuple[dict[str, Ranking], dict[str, float]]:
+    from vndrugir.vimedaqa.data import read_jsonl
+
     rankings: dict[str, Ranking] = {}
     latencies: dict[str, float] = {}
     for row in read_jsonl(path):
@@ -646,9 +639,9 @@ def run_e9_from_cached_vectors(data_dir: Path, output_dir: Path) -> dict[str, An
     import faiss
 
     started = time.perf_counter()
-    from scripts.run_vimedaqa_retrieval import load_questions_jsonl, read_jsonl
     from vndrugir.rag.retriever import MODEL_ID, MODEL_MAX_LENGTH, MODEL_REVISION
     from vndrugir.retrieval.fusion import reciprocal_rank_fusion
+    from vndrugir.vimedaqa.data import load_questions_jsonl, read_jsonl
     from vndrugir.vimedaqa.retrieval import FaissDenseSearch
 
     results_path = output_dir / "results.json"
@@ -793,20 +786,15 @@ def run_e9_from_cached_vectors(data_dir: Path, output_dir: Path) -> dict[str, An
 
 
 def run_experiments(data_dir: Path, output_dir: Path) -> dict[str, Any]:
-    from scripts.evaluate_vimedaqa_test import holm
-    from scripts.run_vimedaqa_retrieval import (
-        load_chunks,
-        load_qrels,
-        load_questions_jsonl,
-        read_jsonl,
-    )
     from vndrugir.eval.stats import (
         bootstrap_ci,
+        holm,
         paired_differences,
         sign_flip_test,
     )
     from vndrugir.retrieval.bm25 import BM25
     from vndrugir.retrieval.fusion import reciprocal_rank_fusion
+    from vndrugir.vimedaqa.data import load_chunks, load_qrels, load_questions_jsonl
 
     questions = load_questions_jsonl(data_dir / "questions.jsonl")
     chunks = load_chunks(data_dir / f"chunks-{CONFIG}.jsonl")
@@ -820,7 +808,7 @@ def run_experiments(data_dir: Path, output_dir: Path) -> dict[str, Any]:
         for system in ("bm25", "dense", "hybrid"):
             path = data_dir / "runs" / f"{split}-{CONFIG}-{system}.jsonl"
             run_paths[f"{split}_{system}"] = path
-            rankings, latencies = _load_run(path, split, system, read_jsonl)
+            rankings, latencies = _load_run(path, split, system)
             all_runs[split][system] = rankings
             all_latencies[split][system] = latencies
 

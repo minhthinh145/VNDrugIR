@@ -17,6 +17,8 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
+from vndrugir.retrieval.diacritics import fold_diacritics
+
 ROOT = Path(__file__).resolve().parents[1]
 if __package__ in {None, ""}:
     sys.path.insert(0, str(ROOT))
@@ -28,12 +30,6 @@ RETRIEVAL_DEPTH = 100
 TEST_SYSTEMS = ("B-lex-naive", "B-lex-fold", "R-lex")
 DENSE_SYSTEMS = ("B-dense-fold", "R-dense", "B-hyb-fold", "R-hyb", "R-hyb3")
 SYLLABLE_RE = re.compile(r"\w+", re.UNICODE)
-
-
-def fold_diacritics(text: str) -> str:
-    from scripts.run_exploratory_fusion import fold_diacritics as fold
-
-    return fold(text)
 
 
 def _read_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -218,9 +214,9 @@ def analyze_dense_phase(
     rankings_by_system: dict[str, dict[str, list[tuple[str, float]]]],
 ) -> dict[str, Any]:
     """Evaluate precomputed Dense/fused runs and preregistered H-D1/H-D2."""
-    from scripts.evaluate_vimedaqa_test import holm
     from vndrugir.eval.stats import (
         bootstrap_ci,
+        holm,
         paired_differences,
         sign_flip_test,
     )
@@ -725,9 +721,9 @@ def run_test_dense(
     from scripts.run_exploratory_fusion import (
         _load_bge_encoder,
     )
-    from scripts.run_vimedaqa_retrieval import load_chunks
     from vndrugir.rag.retriever import MODEL_ID, MODEL_MAX_LENGTH, MODEL_REVISION
     from vndrugir.retrieval.diacritics import DiacriticRestorer
+    from vndrugir.vimedaqa.data import load_chunks
     from vndrugir.vimedaqa.retrieval import embedding_fingerprint
 
     if order != 3:

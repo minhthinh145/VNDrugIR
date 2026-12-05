@@ -1,8 +1,28 @@
+import subprocess
+import sys
+from pathlib import Path
+
 from vndrugir.retrieval.diacritics import (
     DiacriticRestorer,
     fold_diacritics,
     is_unaccented,
 )
+
+
+def test_diacritics_import_does_not_need_checkout_root(tmp_path) -> None:
+    src = Path(__file__).resolve().parents[1] / "src"
+    subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-c",
+            f"import sys; sys.path.insert(0, {str(src)!r}); "
+            "from vndrugir.retrieval.diacritics import fold_diacritics; "
+            "assert fold_diacritics('Đau đầu') == 'dau dau'",
+        ],
+        cwd=tmp_path,
+        check=True,
+    )
 
 
 def test_router_uses_exact_fold_equality_for_diacritics_and_d() -> None:
