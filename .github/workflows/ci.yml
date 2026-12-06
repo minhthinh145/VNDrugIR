@@ -13,11 +13,14 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.10"
+          python-version: ${{ matrix.python-version }}
           cache: pip
       - name: Install
         run: |
@@ -25,4 +28,4 @@ jobs:
           python -m pip install -r requirements.txt
           python -m pip install -e '.[vimedaqa]'
       - name: Test
-        run: pytest -q -m "not slow"
+        run: python -m pytest -q
