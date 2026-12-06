@@ -1,5 +1,7 @@
 # VNDrugIR
 
+[![CI](https://github.com/minhthinh145/VNDrugIR/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/minhthinh145/VNDrugIR/actions/workflows/ci.yml)
+
 VNDrugIR is a Vietnamese drug-question retrieval and retrieval-augmented generation (RAG) research project. It compares BM25, BGE-M3 dense retrieval, reciprocal rank fusion (RRF), and a drug-name-aware DAHR reranker. This repository includes the Streamlit demo source, but not the artifacts needed to run it.
 
 ## Architecture
